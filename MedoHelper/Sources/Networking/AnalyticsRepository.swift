@@ -9,6 +9,7 @@ import Foundation
 
 protocol AnalyticsRepositoryProtocol {
     func fetchActiveUsers(date: String) async throws -> Int
+    func fetchUniqueUsers() async throws -> UniqueUsersResponse
     func fetchDailyUserCountsLast30Days() async throws -> [DailyUserCount]
     func fetchTopSharedSounds(date: String) async throws -> [SharedSoundRank]
     func fetchDeviceAnalytics() async throws -> DeviceAnalyticsResponse
@@ -65,6 +66,25 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
             return response.activeUsers
         } catch {
             print("❌ [Active Users] Failed: \(error)")
+            throw error
+        }
+    }
+
+    func fetchUniqueUsers() async throws -> UniqueUsersResponse {
+        let urlString = serverPath + "v4/unique-users/\(Secrets.analyticsPassword)"
+        print("🔍 [Unique Users] Fetching from: \(urlString)")
+
+        guard let url = URL(string: urlString) else {
+            print("❌ [Unique Users] Invalid URL: \(urlString)")
+            throw AnalyticsError.invalidURL
+        }
+
+        do {
+            let response: UniqueUsersResponse = try await apiClient.get(from: url)
+            print("✅ [Unique Users] Success: week \(response.lastWeek), month \(response.lastMonth), all time \(response.allTime)")
+            return response
+        } catch {
+            print("❌ [Unique Users] Failed: \(error)")
             throw error
         }
     }

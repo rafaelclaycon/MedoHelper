@@ -19,6 +19,7 @@ struct AnalyticsView: View {
     
     // Individual loading states for each section
     @State private var activeUsers: LoadingState<Int> = .loading
+    @State private var uniqueUsers: LoadingState<UniqueUsersResponse> = .loading
     @State private var dailyUserCounts: LoadingState<[DailyUserCount]> = .loading
     @State private var deviceAnalytics: LoadingState<DeviceAnalyticsResponse> = .loading
     @State private var navigationAnalytics: LoadingState<NavigationAnalyticsResponse> = .loading
@@ -44,6 +45,8 @@ struct AnalyticsView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
+                uniqueUsersSection
+
                 // Time span picker
                 Picker("Período", selection: $selectedTimeSpan) {
                     ForEach(AnalyticsTimeSpan.allCases, id: \.self) { span in
@@ -134,7 +137,16 @@ struct AnalyticsView: View {
     }
 
     // MARK: - Section Views
-    
+
+    private var uniqueUsersSection: some View {
+        HStack(spacing: 12) {
+            UniqueUsersCard(title: "Última Semana", state: uniqueUsers, count: \.lastWeek, retryAction: fetchUniqueUsers)
+            UniqueUsersCard(title: "Últimos 30 Dias", state: uniqueUsers, count: \.lastMonth, retryAction: fetchUniqueUsers)
+            UniqueUsersCard(title: "Desde Sempre", state: uniqueUsers, count: \.allTime, retryAction: fetchUniqueUsers)
+        }
+        .padding(.horizontal)
+    }
+
     @ViewBuilder
     private var activeUsersSection: some View {
         switch activeUsers {
@@ -403,6 +415,7 @@ struct AnalyticsView: View {
 
     private func fetchAllSections() {
         lastUpdated = Date()
+        fetchUniqueUsers()
         fetchActiveUsers()
         fetchDailyUserCounts()
         fetchDeviceAnalytics()
@@ -427,6 +440,22 @@ struct AnalyticsView: View {
         }
     }
     
+    private func fetchUniqueUsers() {
+        Task {
+            uniqueUsers = .loading
+            do {
+                let response = try await repository.fetchUniqueUsers()
+                await MainActor.run {
+                    uniqueUsers = .loaded(response)
+                }
+            } catch {
+                await MainActor.run {
+                    uniqueUsers = .error(error.localizedDescription)
+                }
+            }
+        }
+    }
+
     private func fetchDailyUserCounts() {
         Task {
             dailyUserCounts = .loading
@@ -591,6 +620,56 @@ struct StatCard: View {
         .background(platterColor)
         .cornerRadius(12)
         .padding(.horizontal)
+    }
+}
+
+// MARK: - Unique Users Card
+
+/// One of the three unique-user windows shown above the period picker.
+struct UniqueUsersCard: View {
+    let title: String
+    let state: LoadingState<UniqueUsersResponse>
+    let count: KeyPath<UniqueUsersResponse, Int>
+    let retryAction: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.subheadline)
+                .foregroundColor(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+
+            switch state {
+            case .loading:
+                ProgressView()
+                    .frame(height: 38)
+            case .loaded(let response):
+                Text(response[keyPath: count].formatted())
+                    .font(.system(size: 32, weight: .bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+            case .error:
+                HStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .foregroundColor(.orange)
+                        .font(.caption)
+                    Button("Retry", action: retryAction)
+                        .buttonStyle(.bordered)
+                        .controlSize(.mini)
+                }
+                .frame(height: 38)
+            }
+
+            Text("usuários únicos")
+                .font(.caption)
+                .foregroundColor(.secondary)
+                .lineLimit(1)
+        }
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(platterColor)
+        .cornerRadius(12)
     }
 }
 
