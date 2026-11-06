@@ -7,8 +7,9 @@
 
 import SwiftUI
 
-/// Statistics for specific app features, one section per feature: the election Live
-/// Activity ("Apuração ao Vivo"), the games, episodes, Share Clip and chapters.
+/// Statistics for specific app features, one section per feature: the Retrospectiva 2026
+/// across the top, then the election Live Activity ("Apuração ao Vivo"), the games,
+/// episodes, Share Clip and chapters.
 struct FeatureAnalyticsView: View {
 
     @State private var viewModel = ViewModel()
@@ -34,6 +35,12 @@ struct FeatureAnalyticsView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+
+                Retro2026Section(state: viewModel.retro2026) {
+                    Task { await viewModel.onRetryRetro() }
+                }
+
+                Divider()
 
                 HStack(alignment: .top, spacing: Feature.columnSpacing) {
                     ForEach(Feature.columns(count: Feature.columnCount(for: containerWidth)), id: \.first) { column in
@@ -63,6 +70,7 @@ struct FeatureAnalyticsView: View {
                     Task { await viewModel.onRetry() }
                     Task { await viewModel.onRetryGames() }
                     Task { await viewModel.onRetryEpisodeFeatures() }
+                    Task { await viewModel.onRetryRetro() }
                 } label: {
                     Label("Recarregar", systemImage: "arrow.clockwise")
                 }
@@ -77,6 +85,9 @@ struct FeatureAnalyticsView: View {
         }
         .task {
             await viewModel.refreshEpisodeFeaturesPeriodically()
+        }
+        .task {
+            await viewModel.refreshRetroPeriodically()
         }
     }
 

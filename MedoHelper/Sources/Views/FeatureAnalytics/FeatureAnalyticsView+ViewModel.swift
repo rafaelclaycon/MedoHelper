@@ -138,6 +138,8 @@ extension FeatureAnalyticsView {
         var shareClip: LoadingState<ShareClipAnalyticsResponse> = .loading
         var chapters: LoadingState<ChaptersUsageAnalyticsResponse> = .loading
 
+        var retro2026: LoadingState<Retro2026AnalyticsResponse> = .loading
+
         /// Period of the numbers on screen, so coming back to the tab keeps them while
         /// refreshing, and only a new period shows the spinner.
         private var loadedPeriod: Period?
@@ -207,6 +209,20 @@ extension FeatureAnalyticsView {
             shareClip = .loading
             chapters = .loading
             await loadEpisodeFeatures()
+        }
+
+        /// Reloads the Retrospectiva until cancelled. It covers the whole campaign, so neither
+        /// picker drives it.
+        func refreshRetroPeriodically() async {
+            while !Task.isCancelled {
+                await load(\.retro2026) { try await repository.fetchRetro2026Analytics() }
+                try? await Task.sleep(for: Self.refreshInterval)
+            }
+        }
+
+        func onRetryRetro() async {
+            retro2026 = .loading
+            await load(\.retro2026) { try await repository.fetchRetro2026Analytics() }
         }
 
         private func loadEpisodeFeatures() async {

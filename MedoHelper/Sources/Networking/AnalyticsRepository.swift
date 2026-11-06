@@ -38,6 +38,7 @@ protocol AnalyticsRepositoryProtocol {
     func fetchElectionLiveAnalytics(since: Date) async throws -> ElectionLiveAnalyticsResponse
     func fetchElectionLiveSeries(since: Date, until: Date, bucketMinutes: Int) async throws -> ElectionLiveSeriesResponse
     func fetchGamesAnalytics(days: Int) async throws -> GamesAnalyticsResponse
+    func fetchRetro2026Analytics() async throws -> Retro2026AnalyticsResponse
 
     // Reactions
     func fetchTopReactions() async throws -> [ServerReaction]
@@ -750,6 +751,25 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
             return response
         } catch {
             print("❌ [Games Analytics] Failed: \(error)")
+            throw error
+        }
+    }
+
+    func fetchRetro2026Analytics() async throws -> Retro2026AnalyticsResponse {
+        let urlString = serverPath + "v4/retro2026-analytics/\(Secrets.analyticsPassword)"
+        print("🔍 [Retro 2026 Analytics] Fetching from: \(urlString)")
+
+        guard let url = URL(string: urlString) else {
+            print("❌ [Retro 2026 Analytics] Invalid URL: \(urlString)")
+            throw AnalyticsError.invalidURL
+        }
+
+        do {
+            let response: Retro2026AnalyticsResponse = try await apiClient.get(from: url)
+            print("✅ [Retro 2026 Analytics] Success: \(response.funnel.shown) shown, \(response.funnel.opened) opened")
+            return response
+        } catch {
+            print("❌ [Retro 2026 Analytics] Failed: \(error)")
             throw error
         }
     }
