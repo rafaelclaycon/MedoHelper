@@ -25,11 +25,12 @@ protocol SoundRequestsRepositoryProtocol {
 /// `SoundRequestsRepositoryError.notImplemented`, so the `ViewModel` falls
 /// back to its in-memory list and the UI remains usable today.
 ///
-/// Expected endpoints (to wire up on `medo-delirio-api`):
-/// - `GET    {serverPath}v1/sound-requests/{password}`            → `[SoundRequest]`
-/// - `POST   {serverPath}v1/sound-request/{password}`             body: `SoundRequest`
-/// - `PUT    {serverPath}v1/sound-request/{password}`             body: `SoundRequest`
-/// - `DELETE {serverPath}v1/sound-request/{id}/{password}`
+/// Expected endpoints (to wire up on `medo-delirio-api`), each taking the password
+/// in `Authorization: Bearer {password}` rather than the URL:
+/// - `GET    {serverPath}v1/sound-requests`       → `[SoundRequest]`
+/// - `POST   {serverPath}v1/sound-request`        body: `SoundRequest`
+/// - `PUT    {serverPath}v1/sound-request`        body: `SoundRequest`
+/// - `DELETE {serverPath}v1/sound-request/{id}`
 final class SoundRequestsRepository: SoundRequestsRepositoryProtocol {
 
     private let apiClient: APIClient

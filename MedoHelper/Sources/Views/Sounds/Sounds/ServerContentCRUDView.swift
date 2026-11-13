@@ -164,13 +164,13 @@ struct ServerContentCRUDView: View {
                         MoveDataToServerView(isBeingShown: $showAddAlreadyOnAppSheet,
                                              data: fixedSoundData,
                                              chunkSize: 10,
-                                             endpointEnding: "v3/import-sounds/\(Secrets.assetOperationPassword)")
+                                             endpointEnding: "v3/import-sounds")
                             .frame(minWidth: 800, minHeight: 500)
                     } else if let fixedSongData {
                         MoveDataToServerView(isBeingShown: $showAddAlreadyOnAppSheet,
                                              data: fixedSongData,
                                              chunkSize: 10,
-                                             endpointEnding: "v3/import-songs/\(Secrets.assetOperationPassword)")
+                                             endpointEnding: "v3/import-songs")
                             .frame(minWidth: 800, minHeight: 500)
                     }
                 }

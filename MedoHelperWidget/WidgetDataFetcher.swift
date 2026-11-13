@@ -123,7 +123,7 @@ struct WidgetDataFetcher {
 
     static func fetchSummary() async -> WidgetSummaryResponse? {
         guard let password = analyticsPassword else { return nil }
-        return await get(from: serverPath + "v4/widget-summary/\(password)")
+        return await get(from: serverPath + "v4/widget-summary", password: password)
     }
 
     // MARK: - Individual Fetchers
@@ -131,16 +131,16 @@ struct WidgetDataFetcher {
     private static func fetchActiveUsersToday() async -> Int? {
         guard let password = analyticsPassword else { return nil }
         let dateString = todayDateString()
-        let urlString = serverPath + "v3/active-users-count-from/\(dateString)/\(password)"
-        guard let response: WidgetActiveUsersResponse = await get(from: urlString) else { return nil }
+        let urlString = serverPath + "v3/active-users-count-from/\(dateString)"
+        guard let response: WidgetActiveUsersResponse = await get(from: urlString, password: password) else { return nil }
         return response.activeUsers
     }
 
     private static func fetchCurrentHourUsers() async -> Int? {
         guard let password = analyticsPassword else { return nil }
         let dateString = todayDateString()
-        let urlString = serverPath + "v4/version-signals-hourly/\(dateString)/\(password)"
-        guard let response: WidgetHourlyVersionResponse = await get(from: urlString) else { return nil }
+        let urlString = serverPath + "v4/version-signals-hourly/\(dateString)"
+        guard let response: WidgetHourlyVersionResponse = await get(from: urlString, password: password) else { return nil }
 
         let currentHour = Calendar.current.component(.hour, from: Date())
         guard let slot = response.hours.first(where: { $0.hour == currentHour }) else { return 0 }
@@ -149,15 +149,15 @@ struct WidgetDataFetcher {
 
     private static func fetchMostUsedVersion() async -> WidgetVersionStat? {
         guard let password = analyticsPassword else { return nil }
-        let urlString = serverPath + "v4/version-distribution/\(password)"
-        guard let response: WidgetVersionDistributionResponse = await get(from: urlString) else { return nil }
+        let urlString = serverPath + "v4/version-distribution"
+        guard let response: WidgetVersionDistributionResponse = await get(from: urlString, password: password) else { return nil }
         return response.versions.first
     }
 
     private static func fetchEpisodeUsers() async -> Int? {
         guard let password = analyticsPassword else { return nil }
-        let urlString = serverPath + "v4/episode-analytics/\(password)"
-        guard let response: WidgetEpisodeAnalyticsResponse = await get(from: urlString) else { return nil }
+        let urlString = serverPath + "v4/episode-analytics"
+        guard let response: WidgetEpisodeAnalyticsResponse = await get(from: urlString, password: password) else { return nil }
         return response.totalUniqueUsers
     }
 
@@ -176,10 +176,15 @@ struct WidgetDataFetcher {
 
     // MARK: - Networking Helpers
 
-    private static func get<T: Decodable>(from urlString: String) async -> T? {
+    /// `password`, for admin routes, goes in the `Authorization` header so it stays out of the server's logs.
+    private static func get<T: Decodable>(from urlString: String, password: String? = nil) async -> T? {
         guard let url = URL(string: urlString) else { return nil }
+        var request = URLRequest(url: url)
+        if let password {
+            request.setValue("Bearer \(password)", forHTTPHeaderField: "Authorization")
+        }
         do {
-            let (data, _) = try await URLSession.shared.data(from: url)
+            let (data, _) = try await URLSession.shared.data(for: request)
             let decoder = JSONDecoder()
             decoder.keyDecodingStrategy = .convertFromSnakeCase
             return try decoder.decode(T.self, from: data)

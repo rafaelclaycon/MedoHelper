@@ -53,7 +53,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
     }
     
     func fetchActiveUsers(date: String) async throws -> Int {
-        let urlString = serverPath + "v3/active-users-count-from/\(date)/\(Secrets.analyticsPassword)"
+        let urlString = serverPath + "v3/active-users-count-from/\(date)"
         print("🔍 [Active Users] Fetching from: \(urlString)")
         
         guard let url = URL(string: urlString) else {
@@ -62,7 +62,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
         }
         
         do {
-            let response: ActiveUsersResponse = try await apiClient.get(from: url)
+            let response: ActiveUsersResponse = try await apiClient.get(from: url, password: Secrets.analyticsPassword)
             print("✅ [Active Users] Success: \(response.activeUsers) users")
             return response.activeUsers
         } catch {
@@ -72,7 +72,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
     }
 
     func fetchUniqueUsers() async throws -> UniqueUsersResponse {
-        let urlString = serverPath + "v4/unique-users/\(Secrets.analyticsPassword)"
+        let urlString = serverPath + "v4/unique-users"
         print("🔍 [Unique Users] Fetching from: \(urlString)")
 
         guard let url = URL(string: urlString) else {
@@ -81,7 +81,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
         }
 
         do {
-            let response: UniqueUsersResponse = try await apiClient.get(from: url)
+            let response: UniqueUsersResponse = try await apiClient.get(from: url, password: Secrets.analyticsPassword)
             print("✅ [Unique Users] Success: week \(response.lastWeek), month \(response.lastMonth), all time \(response.allTime)")
             return response
         } catch {
@@ -150,7 +150,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
     }
     
     func fetchDailyUserCountsLast30Days() async throws -> [DailyUserCount] {
-        let urlString = serverPath + "v3/active-users-daily-last-30-days/\(Secrets.analyticsPassword)"
+        let urlString = serverPath + "v3/active-users-daily-last-30-days"
         print("🔍 [Daily Users] Fetching from: \(urlString)")
         
         guard let url = URL(string: urlString) else {
@@ -166,7 +166,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
                 let activeUsers: Int
             }
             
-            let responses: [DailyUserCountResponse] = try await apiClient.getArray(from: url)
+            let responses: [DailyUserCountResponse] = try await apiClient.getArray(from: url, password: Secrets.analyticsPassword)
             
             // Map to DailyUserCount format
             let results = responses.map { response in
@@ -182,7 +182,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
     }
     
     func fetchDeviceAnalytics() async throws -> DeviceAnalyticsResponse {
-        let urlString = serverPath + "v3/device-analytics/\(Secrets.analyticsPassword)"
+        let urlString = serverPath + "v3/device-analytics"
         print("🔍 [Device Analytics] Fetching from: \(urlString)")
         
         guard let url = URL(string: urlString) else {
@@ -192,7 +192,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
         
         do {
             // Fetch raw data first to debug
-            let (data, _) = try await URLSession.shared.data(from: url)
+            let (data, _) = try await URLSession.shared.data(for: URLRequest(url: url, password: Secrets.analyticsPassword))
             if let jsonString = String(data: data, encoding: .utf8) {
                 print("🔍 [Device Analytics] Raw JSON response (first 500 chars):")
                 print(String(jsonString.prefix(500)))
@@ -242,7 +242,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
         guard let encodedName = modelName.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) else {
             throw AnalyticsError.invalidURL
         }
-        let urlString = serverPath + "v3/device-model-history/\(encodedName)/\(Secrets.analyticsPassword)"
+        let urlString = serverPath + "v3/device-model-history/\(encodedName)"
         print("🔍 [Device Model History] Fetching from: \(urlString)")
 
         guard let url = URL(string: urlString) else {
@@ -251,7 +251,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
         }
 
         do {
-            let (data, _) = try await URLSession.shared.data(from: url)
+            let (data, _) = try await URLSession.shared.data(for: URLRequest(url: url, password: Secrets.analyticsPassword))
             let decoder = JSONDecoder()
             let response = try decoder.decode(DeviceModelHistoryResponse.self, from: data)
             print("✅ [Device Model History] Success: \(response.history.count) months for \(response.modelName)")
@@ -263,7 +263,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
     }
 
     func fetchAllDeviceModelNames() async throws -> [String] {
-        let urlString = serverPath + "v3/all-device-model-names/\(Secrets.analyticsPassword)"
+        let urlString = serverPath + "v3/all-device-model-names"
         print("🔍 [All Device Models] Fetching from: \(urlString)")
 
         guard let url = URL(string: urlString) else {
@@ -272,7 +272,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
         }
 
         do {
-            let names: [String] = try await apiClient.getArray(from: url)
+            let names: [String] = try await apiClient.getArray(from: url, password: Secrets.analyticsPassword)
             print("✅ [All Device Models] Success: \(names.count) models")
             return names
         } catch {
@@ -282,7 +282,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
     }
 
     func fetchIOSVersionHistory(majorVersion: String) async throws -> IOSVersionHistoryResponse {
-        let urlString = serverPath + "v3/ios-version-history/\(majorVersion)/\(Secrets.analyticsPassword)"
+        let urlString = serverPath + "v3/ios-version-history/\(majorVersion)"
         print("🔍 [iOS Version History] Fetching from: \(urlString)")
 
         guard let url = URL(string: urlString) else {
@@ -291,7 +291,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
         }
 
         do {
-            let (data, _) = try await URLSession.shared.data(from: url)
+            let (data, _) = try await URLSession.shared.data(for: URLRequest(url: url, password: Secrets.analyticsPassword))
             let response = try JSONDecoder().decode(IOSVersionHistoryResponse.self, from: data)
             print("✅ [iOS Version History] Success: \(response.history.count) months for iOS \(response.majorVersion)")
             return response
@@ -302,7 +302,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
     }
 
     func fetchAllIOSVersions() async throws -> [String] {
-        let urlString = serverPath + "v3/all-ios-versions/\(Secrets.analyticsPassword)"
+        let urlString = serverPath + "v3/all-ios-versions"
         print("🔍 [All iOS Versions] Fetching from: \(urlString)")
 
         guard let url = URL(string: urlString) else {
@@ -311,7 +311,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
         }
 
         do {
-            let versions: [String] = try await apiClient.getArray(from: url)
+            let versions: [String] = try await apiClient.getArray(from: url, password: Secrets.analyticsPassword)
             print("✅ [All iOS Versions] Success: \(versions.count) versions")
             return versions
         } catch {
@@ -321,7 +321,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
     }
 
     func fetchIOSVersionDeviceBreakdown(majorVersion: String) async throws -> IOSVersionDeviceBreakdownResponse {
-        let urlString = serverPath + "v3/ios-version-device-breakdown/\(majorVersion)/\(Secrets.analyticsPassword)"
+        let urlString = serverPath + "v3/ios-version-device-breakdown/\(majorVersion)"
         print("🔍 [iOS Version Breakdown] Fetching from: \(urlString)")
 
         guard let url = URL(string: urlString) else {
@@ -330,7 +330,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
         }
 
         do {
-            let (data, _) = try await URLSession.shared.data(from: url)
+            let (data, _) = try await URLSession.shared.data(for: URLRequest(url: url, password: Secrets.analyticsPassword))
             let response = try JSONDecoder().decode(IOSVersionDeviceBreakdownResponse.self, from: data)
             print("✅ [iOS Version Breakdown] Success: \(response.devices.count) devices for iOS \(response.majorVersion)")
             return response
@@ -341,7 +341,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
     }
 
     func fetchNavigationAnalytics() async throws -> NavigationAnalyticsResponse {
-        let urlString = serverPath + "v3/navigation-analytics/\(Secrets.analyticsPassword)"
+        let urlString = serverPath + "v3/navigation-analytics"
         print("🔍 [Navigation Analytics] Fetching from: \(urlString)")
         
         guard let url = URL(string: urlString) else {
@@ -351,7 +351,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
         
         do {
             // Fetch raw data first to debug
-            let (data, _) = try await URLSession.shared.data(from: url)
+            let (data, _) = try await URLSession.shared.data(for: URLRequest(url: url, password: Secrets.analyticsPassword))
             if let jsonString = String(data: data, encoding: .utf8) {
                 print("🔍 [Navigation Analytics] Raw JSON response (first 500 chars):")
                 print(String(jsonString.prefix(500)))
@@ -383,7 +383,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
     // MARK: - Release Rollout
     
     func fetchHourlyVersionData(date: String) async throws -> HourlyVersionResponse {
-        let urlString = serverPath + "v4/version-signals-hourly/\(date)/\(Secrets.analyticsPassword)"
+        let urlString = serverPath + "v4/version-signals-hourly/\(date)"
         print("🔍 [Hourly Version] Fetching from: \(urlString)")
         
         guard let url = URL(string: urlString) else {
@@ -392,7 +392,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
         }
         
         do {
-            let (data, response) = try await URLSession.shared.data(from: url)
+            let (data, response) = try await URLSession.shared.data(for: URLRequest(url: url, password: Secrets.analyticsPassword))
             
             // Log HTTP response status
             if let httpResponse = response as? HTTPURLResponse {
@@ -451,7 +451,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
     }
     
     func fetchDailyVersionAdoption(days: Int) async throws -> [DailyVersionData] {
-        let urlString = serverPath + "v4/version-adoption-daily/\(days)/\(Secrets.analyticsPassword)"
+        let urlString = serverPath + "v4/version-adoption-daily/\(days)"
         print("🔍 [Daily Version] Fetching from: \(urlString)")
         
         guard let url = URL(string: urlString) else {
@@ -460,7 +460,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
         }
         
         do {
-            let (data, response) = try await URLSession.shared.data(from: url)
+            let (data, response) = try await URLSession.shared.data(for: URLRequest(url: url, password: Secrets.analyticsPassword))
             
             // Log HTTP response status
             if let httpResponse = response as? HTTPURLResponse {
@@ -514,7 +514,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
     }
     
     func fetchVersionDistribution() async throws -> VersionDistributionResponse {
-        let urlString = serverPath + "v4/version-distribution/\(Secrets.analyticsPassword)"
+        let urlString = serverPath + "v4/version-distribution"
         print("🔍 [Version Distribution] Fetching from: \(urlString)")
         
         guard let url = URL(string: urlString) else {
@@ -523,7 +523,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
         }
         
         do {
-            let (data, response) = try await URLSession.shared.data(from: url)
+            let (data, response) = try await URLSession.shared.data(for: URLRequest(url: url, password: Secrets.analyticsPassword))
             
             // Log HTTP response status
             if let httpResponse = response as? HTTPURLResponse {
@@ -584,7 +584,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
     // MARK: - Episodes
     
     func fetchEpisodeAnalytics() async throws -> EpisodeAnalyticsResponse {
-        let urlString = serverPath + "v4/episode-analytics/\(Secrets.analyticsPassword)"
+        let urlString = serverPath + "v4/episode-analytics"
         print("🔍 [Episode Analytics] Fetching from: \(urlString)")
         
         guard let url = URL(string: urlString) else {
@@ -593,7 +593,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
         }
         
         do {
-            let response: EpisodeAnalyticsResponse = try await apiClient.get(from: url)
+            let response: EpisodeAnalyticsResponse = try await apiClient.get(from: url, password: Secrets.analyticsPassword)
             print("✅ [Episode Analytics] Success: \(response.totalUniqueUsers) unique users, \(response.usersWhoPlayed) played, \(response.usersWhoBookmarked) bookmarked")
             return response
         } catch {
@@ -616,7 +616,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
     }
     
     func fetchShareClipAnalytics() async throws -> ShareClipAnalyticsResponse {
-        let urlString = serverPath + "v4/share-clip-analytics/\(Secrets.analyticsPassword)"
+        let urlString = serverPath + "v4/share-clip-analytics"
         print("🔍 [Share Clip Analytics] Fetching from: \(urlString)")
 
         guard let url = URL(string: urlString) else {
@@ -625,7 +625,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
         }
 
         do {
-            let response: ShareClipAnalyticsResponse = try await apiClient.get(from: url)
+            let response: ShareClipAnalyticsResponse = try await apiClient.get(from: url, password: Secrets.analyticsPassword)
             print("✅ [Share Clip Analytics] Success: \(response.tapCount) taps, \(response.sharedCount) shares")
             return response
         } catch {
@@ -635,7 +635,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
     }
 
     func fetchChaptersUsageAnalytics() async throws -> ChaptersUsageAnalyticsResponse {
-        let urlString = serverPath + "v4/chapters-usage-analytics/\(Secrets.analyticsPassword)"
+        let urlString = serverPath + "v4/chapters-usage-analytics"
         print("🔍 [Chapters Usage Analytics] Fetching from: \(urlString)")
 
         guard let url = URL(string: urlString) else {
@@ -644,7 +644,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
         }
 
         do {
-            let response: ChaptersUsageAnalyticsResponse = try await apiClient.get(from: url)
+            let response: ChaptersUsageAnalyticsResponse = try await apiClient.get(from: url, password: Secrets.analyticsPassword)
             print("✅ [Chapters Usage Analytics] Success: \(response.tapCount) taps, \(response.loadedCount) loaded")
             return response
         } catch {
@@ -654,7 +654,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
     }
 
     func fetchFolderResearchAnalytics() async throws -> FolderResearchAnalyticsResponse {
-        let urlString = serverPath + "v4/folder-research-analytics/\(Secrets.analyticsPassword)"
+        let urlString = serverPath + "v4/folder-research-analytics"
         print("🔍 [Folder Research Analytics] Fetching from: \(urlString)")
 
         guard let url = URL(string: urlString) else {
@@ -663,7 +663,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
         }
 
         do {
-            let response: FolderResearchAnalyticsResponse = try await apiClient.get(from: url)
+            let response: FolderResearchAnalyticsResponse = try await apiClient.get(from: url, password: Secrets.analyticsPassword)
             print("✅ [Folder Research Analytics] Success: \(response.totalUsers) users, \(response.totalFolders) folders")
             return response
         } catch {
@@ -673,7 +673,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
     }
 
     func fetchWatchPairingRate(activeDays: Int) async throws -> WatchPairingRateResponse {
-        let urlString = serverPath + "v4/watch-pairing-rate/\(Secrets.analyticsPassword)?activeDays=\(activeDays)"
+        let urlString = serverPath + "v4/watch-pairing-rate?activeDays=\(activeDays)"
         print("🔍 [Watch Pairing Rate] Fetching from: \(urlString)")
 
         guard let url = URL(string: urlString) else {
@@ -682,7 +682,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
         }
 
         do {
-            let response: WatchPairingRateResponse = try await apiClient.get(from: url)
+            let response: WatchPairingRateResponse = try await apiClient.get(from: url, password: Secrets.analyticsPassword)
             print("✅ [Watch Pairing Rate] Success: \(response.watchPairedUsers)/\(response.eligibleUsers) eligible (\(response.percentage)%)")
             return response
         } catch {
@@ -695,7 +695,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
 
     func fetchElectionLiveAnalytics(since: Date) async throws -> ElectionLiveAnalyticsResponse {
         let sinceString = ISO8601DateFormatter().string(from: since)
-        let urlString = serverPath + "v4/election-live-analytics/\(Secrets.analyticsPassword)?since=\(sinceString)"
+        let urlString = serverPath + "v4/election-live-analytics?since=\(sinceString)"
         print("🔍 [Election Live Analytics] Fetching from: \(urlString)")
 
         guard let url = URL(string: urlString) else {
@@ -704,7 +704,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
         }
 
         do {
-            let response: ElectionLiveAnalyticsResponse = try await apiClient.get(from: url)
+            let response: ElectionLiveAnalyticsResponse = try await apiClient.get(from: url, password: Secrets.analyticsPassword)
             print("✅ [Election Live Analytics] Success: \(response.uniqueStarters) starters, \(response.likelyWatchingNow) watching now")
             return response
         } catch {
@@ -717,7 +717,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
     func fetchElectionLiveSeries(since: Date, until: Date, bucketMinutes: Int) async throws -> ElectionLiveSeriesResponse {
         let formatter = ISO8601DateFormatter()
         let query = "since=\(formatter.string(from: since))&until=\(formatter.string(from: until))&bucketMinutes=\(bucketMinutes)"
-        let urlString = serverPath + "v4/election-live-analytics/series/\(Secrets.analyticsPassword)?\(query)"
+        let urlString = serverPath + "v4/election-live-analytics/series?\(query)"
         print("🔍 [Election Live Series] Fetching from: \(urlString)")
 
         guard let url = URL(string: urlString) else {
@@ -726,7 +726,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
         }
 
         do {
-            let response: ElectionLiveSeriesResponse = try await apiClient.get(from: url)
+            let response: ElectionLiveSeriesResponse = try await apiClient.get(from: url, password: Secrets.analyticsPassword)
             print("✅ [Election Live Series] Success: \(response.buckets.count) buckets, \(response.uniqueStarters) starters")
             return response
         } catch {
@@ -737,7 +737,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
 
     /// `days` is the window in UTC days, today included: 1 to 365.
     func fetchGamesAnalytics(days: Int) async throws -> GamesAnalyticsResponse {
-        let urlString = serverPath + "v4/games-analytics/\(Secrets.analyticsPassword)?days=\(days)"
+        let urlString = serverPath + "v4/games-analytics?days=\(days)"
         print("🔍 [Games Analytics] Fetching from: \(urlString)")
 
         guard let url = URL(string: urlString) else {
@@ -746,7 +746,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
         }
 
         do {
-            let response: GamesAnalyticsResponse = try await apiClient.get(from: url)
+            let response: GamesAnalyticsResponse = try await apiClient.get(from: url, password: Secrets.analyticsPassword)
             print("✅ [Games Analytics] Success: \(response.players) players, \(response.starts) starts")
             return response
         } catch {
@@ -756,7 +756,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
     }
 
     func fetchRetro2026Analytics() async throws -> Retro2026AnalyticsResponse {
-        let urlString = serverPath + "v4/retro2026-analytics/\(Secrets.analyticsPassword)"
+        let urlString = serverPath + "v4/retro2026-analytics"
         print("🔍 [Retro 2026 Analytics] Fetching from: \(urlString)")
 
         guard let url = URL(string: urlString) else {
@@ -765,7 +765,7 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
         }
 
         do {
-            let response: Retro2026AnalyticsResponse = try await apiClient.get(from: url)
+            let response: Retro2026AnalyticsResponse = try await apiClient.get(from: url, password: Secrets.analyticsPassword)
             print("✅ [Retro 2026 Analytics] Success: \(response.funnel.shown) shown, \(response.funnel.opened) opened")
             return response
         } catch {

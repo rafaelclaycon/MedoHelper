@@ -81,8 +81,8 @@ extension ReactionRepository {
     }
 
     func add(sounds: [ServerReactionSoundForSending]) async throws {
-        let url = URL(string: serverPath + "v4/add-sounds-to-reaction/\(Secrets.reactionsPassword)")!
-        let _ = try await apiClient.post(data: sounds, to: url)
+        let url = URL(string: serverPath + "v4/add-sounds-to-reaction")!
+        let _ = try await apiClient.post(data: sounds, to: url, password: Secrets.reactionsPassword)
     }
 }
 
@@ -137,8 +137,8 @@ extension ReactionRepository {
 extension ReactionRepository {
 
     func update(reaction: HelperReaction) async throws {
-        let updateUrl = URL(string: serverPath + "v4/reaction/\(Secrets.reactionsPassword)")!
-        let _ = try await apiClient.put(in: updateUrl, data: reaction)
+        let updateUrl = URL(string: serverPath + "v4/reaction")!
+        let _ = try await apiClient.put(in: updateUrl, data: reaction, password: Secrets.reactionsPassword)
     }
 }
 
@@ -147,25 +147,25 @@ extension ReactionRepository {
 extension ReactionRepository {
 
     func removeAllReactions() async throws {
-        let reactionsUrl = URL(string: serverPath + "v4/delete-all-reactions/\(Secrets.reactionsPassword)")!
-        let soundsUrl = URL(string: serverPath + "v4/delete-all-reaction-sounds/\(Secrets.reactionsPassword)")!
-        guard try await apiClient.delete(in: reactionsUrl) else {
+        let reactionsUrl = URL(string: serverPath + "v4/delete-all-reactions")!
+        let soundsUrl = URL(string: serverPath + "v4/delete-all-reaction-sounds")!
+        guard try await apiClient.delete(in: reactionsUrl, password: Secrets.reactionsPassword) else {
             throw ReactionRepositoryError.errorDeletingReactions
         }
-        guard try await apiClient.delete(in: soundsUrl) else {
+        guard try await apiClient.delete(in: soundsUrl, password: Secrets.reactionsPassword) else {
             throw ReactionRepositoryError.errorDeletingReactionSounds
         }
     }
 
     func removeAllSoundsOf(reactionId: String) async throws {
-        let url = URL(string: serverPath + "v4/delete-reaction-sounds/\(reactionId)/\(Secrets.reactionsPassword)")!
-        let _ = try await apiClient.delete(in: url)
+        let url = URL(string: serverPath + "v4/delete-reaction-sounds/\(reactionId)")!
+        let _ = try await apiClient.delete(in: url, password: Secrets.reactionsPassword)
     }
 
     func removeReaction(withId reactionId: String) async throws {
         try await removeAllSoundsOf(reactionId: reactionId)
-        let url = URL(string: serverPath + "v4/delete-reaction/\(reactionId)/\(Secrets.reactionsPassword)")!
-        let _ = try await apiClient.delete(in: url)
+        let url = URL(string: serverPath + "v4/delete-reaction/\(reactionId)")!
+        let _ = try await apiClient.delete(in: url, password: Secrets.reactionsPassword)
     }
 }
 
@@ -174,13 +174,13 @@ extension ReactionRepository {
 extension ReactionRepository {
 
     private func send(reaction: ServerReaction) async throws {
-        let url = URL(string: serverPath + "v4/create-reaction/\(Secrets.reactionsPassword)")!
-        let _ = try await apiClient.post(data: reaction, to: url)
+        let url = URL(string: serverPath + "v4/create-reaction")!
+        let _ = try await apiClient.post(data: reaction, to: url, password: Secrets.reactionsPassword)
     }
 
     private func send(reactionSounds: [ServerReactionSoundForSending]) async throws {
-        let url = URL(string: serverPath + "v4/add-sounds-to-reaction/\(Secrets.reactionsPassword)")!
-        let _ = try await apiClient.post(data: reactionSounds, to: url)
+        let url = URL(string: serverPath + "v4/add-sounds-to-reaction")!
+        let _ = try await apiClient.post(data: reactionSounds, to: url, password: Secrets.reactionsPassword)
     }
 }
 

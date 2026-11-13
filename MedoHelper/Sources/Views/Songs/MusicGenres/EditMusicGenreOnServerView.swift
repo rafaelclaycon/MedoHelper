@@ -99,12 +99,12 @@ struct EditMusicGenreOnServerView: View {
             showSendProgress = true
             modalMessage = "Enviando Dados..."
 
-            let url = URL(string: serverPath + "v3/create-music-genre/\(Secrets.assetOperationPassword)")!
+            let url = URL(string: serverPath + "v3/create-music-genre")!
 
             dump(genre)
 
             do {
-                let response = try await APIClient().post(data: genre, to: url)
+                let response = try await APIClient().post(data: genre, to: url, password: Secrets.assetOperationPassword)
 
                 print(response as Any)
 

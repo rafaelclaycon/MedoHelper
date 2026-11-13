@@ -201,7 +201,7 @@ struct EditAuthorOnServerView: View {
             showSendProgress = true
             modalMessage = "Enviando Dados..."
             
-            let url = URL(string: serverPath + "v3/create-author/\(Secrets.assetOperationPassword)")!
+            let url = URL(string: serverPath + "v3/create-author")!
             
             if description != "" {
                 author.description = description
@@ -215,7 +215,7 @@ struct EditAuthorOnServerView: View {
             author.featuredRank = isFeatured ? featuredRank : nil
             dump(author)
             do {
-                let response = try await APIClient().post(data: author, to: url)
+                let response = try await APIClient().post(data: author, to: url, password: Secrets.assetOperationPassword)
                 
                 print(response as Any)
                 
@@ -237,7 +237,7 @@ struct EditAuthorOnServerView: View {
             showSendProgress = true
             modalMessage = "Enviando Dados..."
 
-            let url = URL(string: serverPath + "v3/update-author/\(Secrets.assetOperationPassword)")!
+            let url = URL(string: serverPath + "v3/update-author")!
 
             let newAuthor: Author = .init(
                 id: author.id,
@@ -251,7 +251,7 @@ struct EditAuthorOnServerView: View {
             )
 
             do {
-                let response = try await APIClient().put(in: url, data: newAuthor)
+                let response = try await APIClient().put(in: url, data: newAuthor, password: Secrets.assetOperationPassword)
 
                 print(response as Any)
 

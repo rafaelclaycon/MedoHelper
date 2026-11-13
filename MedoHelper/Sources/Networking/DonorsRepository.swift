@@ -22,7 +22,7 @@ protocol DonorsRepositoryProtocol {
 /// Talks to the `donor-names` / `set-donor-names` endpoints.
 ///
 /// - `GET  {serverPath}v3/donor-names`                       → `[DonorDTO]`
-/// - `POST {serverPath}v3/set-donor-names/{donorsPassword}`  body: `[DonorDTO]`
+/// - `POST {serverPath}v3/set-donor-names` with `Authorization: Bearer {donorsPassword}`, body: `[DonorDTO]`
 final class DonorsRepository: DonorsRepositoryProtocol {
 
     private let apiClient: APIClientProtocol
@@ -33,11 +33,11 @@ final class DonorsRepository: DonorsRepositoryProtocol {
 
     func serverDonors() async throws -> [DonorDTO] {
         let url = URL(string: serverPath + "v3/donor-names")!
-        return try await apiClient.getArray(from: url)
+        return try await apiClient.getArray(from: url, password: nil)
     }
 
     func setDonors(_ donors: [DonorDTO]) async throws {
-        let url = URL(string: serverPath + "v3/set-donor-names/\(Secrets.donorsPassword)")!
+        let url = URL(string: serverPath + "v3/set-donor-names")!
 
         // The endpoint decodes the body as a plain-text String (the raw JSON)
         // and parses it itself, so we must NOT send `Content-Type: application/json`
@@ -46,7 +46,7 @@ final class DonorsRepository: DonorsRepositoryProtocol {
         // hitting it from Postman with a "raw" (text/plain) body.
         let jsonData = try JSONEncoder().encode(donors)
 
-        var request = URLRequest(url: url)
+        var request = URLRequest(url: url, password: Secrets.donorsPassword)
         request.httpMethod = "POST"
         request.setValue("text/plain", forHTTPHeaderField: "Content-Type")
         request.httpBody = jsonData

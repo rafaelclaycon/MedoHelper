@@ -28,18 +28,18 @@ final class ContentRepository: ContentRepositoryProtocol {
 
     func create(content: MedoContent) async throws -> CreateContentResponse? {
         let endpoint = content.contentType == .sound ? "create-sound" : "create-song"
-        let url = URL(string: serverPath + "v3/\(endpoint)/\(Secrets.assetOperationPassword)")!
-        return try await apiClient.post(data: content, to: url)
+        let url = URL(string: serverPath + "v3/\(endpoint)")!
+        return try await apiClient.post(data: content, to: url, password: Secrets.assetOperationPassword)
     }
 
     func update(content: MedoContent) async throws {
-        let url = URL(string: serverPath + "v3/update-content/\(Secrets.assetOperationPassword)")!
-        let _ = try await apiClient.put(in: url, data: content)
+        let url = URL(string: serverPath + "v3/update-content")!
+        let _ = try await apiClient.put(in: url, data: content, password: Secrets.assetOperationPassword)
     }
 
     func delete(contentId: String, contentType: ContentType) async throws {
         let endpoint = contentType == .sound ? "sound" : "song"
-        let url = URL(string: serverPath + "v3/\(endpoint)/\(contentId)/\(Secrets.assetOperationPassword)")!
-        let _ = try await apiClient.delete(in: url, data: nil as String?)
+        let url = URL(string: serverPath + "v3/\(endpoint)/\(contentId)")!
+        let _ = try await apiClient.delete(in: url, data: nil as String?, password: Secrets.assetOperationPassword)
     }
 }

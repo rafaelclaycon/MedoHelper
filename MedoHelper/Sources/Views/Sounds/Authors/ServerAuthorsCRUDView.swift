@@ -107,7 +107,7 @@ struct ServerAuthorsCRUDView: View {
                         isBeingShown: $showAddAlreadyOnAppSheet,
                         data: fixedData!,
                         chunkSize: 100,
-                        endpointEnding: "v3/import-authors/\(Secrets.assetOperationPassword)"
+                        endpointEnding: "v3/import-authors"
                     )
                     .frame(minWidth: 800, minHeight: 900)
                 }
@@ -158,8 +158,8 @@ struct ServerAuthorsCRUDView: View {
     private func hideAuthor(withId authorId: String) {
         Task {
             do {
-                let url = URL(string: serverPath + "v3/author/\(authorId)/\(Secrets.assetOperationPassword)")!
-                let response = try await APIClient().delete(in: url, data: nil as String?)
+                let url = URL(string: serverPath + "v3/author/\(authorId)")!
+                let response = try await APIClient().delete(in: url, data: nil as String?, password: Secrets.assetOperationPassword)
 
                 print(response as Any)
                 

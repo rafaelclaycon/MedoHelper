@@ -444,10 +444,10 @@ struct AddOrEditContentView: View {
             showSendProgress = true
             modalMessage = "Definindo Visibilidade..."
 
-            let url = URL(string: serverPath + "v3/change-update-visibility/\(updateId)/\(newValue == true ? "1" : "0")/\(Secrets.assetOperationPassword)")!
+            let url = URL(string: serverPath + "v3/change-update-visibility/\(updateId)/\(newValue == true ? "1" : "0")")!
 
             do {
-                let response = try await APIClient().put(in: url, data: Optional<String>.none)
+                let response = try await APIClient().put(in: url, data: Optional<String>.none, password: Secrets.assetOperationPassword)
 
                 print(response as Any)
 

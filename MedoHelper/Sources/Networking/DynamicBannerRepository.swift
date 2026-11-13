@@ -41,7 +41,7 @@ enum DynamicBannerError: LocalizedError {
 /// shows no banner. The server refuses an empty string, so `{}` is the way.
 ///
 /// - `GET  {serverPath}v4/dynamic-banner`                       → banner JSON, `{}` once removed, 404 if never set
-/// - `POST {serverPath}v4/dynamic-banner/{dynamicBannerPassword}` body: banner JSON or `{}`
+/// - `POST {serverPath}v4/dynamic-banner` with `Authorization: Bearer {dynamicBannerPassword}`, body: banner JSON or `{}`
 final class DynamicBannerRepository: DynamicBannerRepositoryProtocol {
 
     func banner() async throws -> DynamicBannerData? {
@@ -85,11 +85,11 @@ final class DynamicBannerRepository: DynamicBannerRepositoryProtocol {
         guard let password = Secrets.dynamicBannerPassword else {
             throw DynamicBannerError.missingPassword
         }
-        let url = URL(string: serverPath + "v4/dynamic-banner/\(password)")!
+        let url = URL(string: serverPath + "v4/dynamic-banner")!
 
         // The endpoint decodes the body as a String, so it must go as text/plain; as
         // application/json Vapor would try to read the object itself as a String.
-        var request = URLRequest(url: url)
+        var request = URLRequest(url: url, password: password)
         request.httpMethod = "POST"
         request.setValue("text/plain", forHTTPHeaderField: "Content-Type")
         request.httpBody = body

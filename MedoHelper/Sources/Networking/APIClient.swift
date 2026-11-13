@@ -9,24 +9,26 @@ import Foundation
 
 protocol APIClientProtocol {
 
-    func `get`<T: Codable>(from url: URL) async throws -> T
-    func `getArray`<T: Codable>(from url: URL) async throws -> [T]
-    func getStatusCode(from url: URL) async throws -> Int
+    // `password`, for admin routes, goes in the `Authorization` header.
 
-    func post<T: Codable>(data: T?, to url: URL) async throws -> String?
-    func post<T: Encodable, U: Decodable>(data: T?, to url: URL) async throws -> U?
-    func post(to url: URL) async throws -> Bool
+    func `get`<T: Codable>(from url: URL, password: String?) async throws -> T
+    func `getArray`<T: Codable>(from url: URL, password: String?) async throws -> [T]
+    func getStatusCode(from url: URL, password: String?) async throws -> Int
 
-    func put<T: Encodable>(in url: URL, data: T?) async throws -> Bool
+    func post<T: Codable>(data: T?, to url: URL, password: String?) async throws -> String?
+    func post<T: Encodable, U: Decodable>(data: T?, to url: URL, password: String?) async throws -> U?
+    func post(to url: URL, password: String?) async throws -> Bool
 
-    func delete(in url: URL) async throws -> Bool
-    func delete<T: Encodable>(in url: URL, data: T?) async throws -> Bool
+    func put<T: Encodable>(in url: URL, data: T?, password: String?) async throws -> Bool
+
+    func delete(in url: URL, password: String?) async throws -> Bool
+    func delete<T: Encodable>(in url: URL, data: T?, password: String?) async throws -> Bool
 }
 
 final class APIClient: APIClientProtocol {
 
-    func `get`<T: Codable>(from url: URL) async throws -> T {
-        let (data, _) = try await URLSession.shared.data(from: url)
+    func `get`<T: Codable>(from url: URL, password: String? = nil) async throws -> T {
+        let (data, _) = try await URLSession.shared.data(for: URLRequest(url: url, password: password))
         
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
@@ -34,8 +36,8 @@ final class APIClient: APIClientProtocol {
         return try decoder.decode(T.self, from: data)
     }
     
-    func `getArray`<T: Codable>(from url: URL) async throws -> [T] {
-        let (data, _) = try await URLSession.shared.data(from: url)
+    func `getArray`<T: Codable>(from url: URL, password: String? = nil) async throws -> [T] {
+        let (data, _) = try await URLSession.shared.data(for: URLRequest(url: url, password: password))
         
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
@@ -44,17 +46,17 @@ final class APIClient: APIClientProtocol {
         return try decoder.decode([T].self, from: data)
     }
     
-    func getStatusCode(from url: URL) async throws -> Int {
-        let (_, response) = try await URLSession.shared.data(from: url)
+    func getStatusCode(from url: URL, password: String? = nil) async throws -> Int {
+        let (_, response) = try await URLSession.shared.data(for: URLRequest(url: url, password: password))
         guard let response = response as? HTTPURLResponse else {
             throw APIClientError.badResponse
         }
         return response.statusCode
     }
     
-    func post<T: Codable>(data: T?, to url: URL) async throws -> String? {
+    func post<T: Codable>(data: T?, to url: URL, password: String? = nil) async throws -> String? {
         // Create the URL request
-        var request = URLRequest(url: url)
+        var request = URLRequest(url: url, password: password)
         request.httpMethod = "POST"
         request.addValue("application/json", forHTTPHeaderField: "Content-Type")
         
@@ -83,9 +85,9 @@ final class APIClient: APIClientProtocol {
         return String(data: data, encoding: .utf8)
     }
 
-    func post<T: Encodable, U: Decodable>(data: T?, to url: URL) async throws -> U? {
+    func post<T: Encodable, U: Decodable>(data: T?, to url: URL, password: String? = nil) async throws -> U? {
         // Create the URLRequest
-        var request = URLRequest(url: url)
+        var request = URLRequest(url: url, password: password)
         request.httpMethod = "POST"
         request.addValue("application/json", forHTTPHeaderField: "Content-Type")
 
@@ -117,8 +119,8 @@ final class APIClient: APIClientProtocol {
         return decodedData
     }
 
-    func post(to url: URL) async throws -> Bool {
-        var request = URLRequest(url: url)
+    func post(to url: URL, password: String? = nil) async throws -> Bool {
+        var request = URLRequest(url: url, password: password)
         request.httpMethod = "POST"
         request.addValue("application/json", forHTTPHeaderField: "Content-Type")
 
@@ -136,8 +138,8 @@ final class APIClient: APIClientProtocol {
         return true
     }
 
-    func put<T: Encodable>(in url: URL, data: T? = nil) async throws -> Bool {
-        var request = URLRequest(url: url)
+    func put<T: Encodable>(in url: URL, data: T? = nil, password: String? = nil) async throws -> Bool {
+        var request = URLRequest(url: url, password: password)
         request.httpMethod = "PUT"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
 
@@ -160,8 +162,8 @@ final class APIClient: APIClientProtocol {
         return true
     }
 
-    func delete(in url: URL) async throws -> Bool {
-        var request = URLRequest(url: url)
+    func delete(in url: URL, password: String? = nil) async throws -> Bool {
+        var request = URLRequest(url: url, password: password)
         request.httpMethod = "DELETE"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
 
@@ -178,8 +180,8 @@ final class APIClient: APIClientProtocol {
         return true
     }
 
-    func delete<T: Encodable>(in url: URL, data: T?) async throws -> Bool {
-        var request = URLRequest(url: url)
+    func delete<T: Encodable>(in url: URL, data: T?, password: String? = nil) async throws -> Bool {
+        var request = URLRequest(url: url, password: password)
         request.httpMethod = "DELETE"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         

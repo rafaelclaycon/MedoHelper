@@ -199,12 +199,12 @@ struct ReplaceSoundFileOnServerView: View {
     }
     
     private func createFileUpdatedUpdateEvent() async throws {
-        let url = URL(string: serverPath + "v3/update-content-file/sound/\(soundId)/\(Secrets.assetOperationPassword)")!
-        _ = try await APIClient().post(data: nil as String?, to: url)
+        let url = URL(string: serverPath + "v3/update-content-file/sound/\(soundId)")!
+        _ = try await APIClient().post(data: nil as String?, to: url, password: Secrets.assetOperationPassword)
     }
     
     private func createDurationChangedUpdateEvent() async throws {
-        let url = URL(string: serverPath + "v3/update-content/\(Secrets.assetOperationPassword)")!
+        let url = URL(string: serverPath + "v3/update-content")!
         
         guard let fileURL = selectedFile else { throw ReplaceSoundFileOnServerViewError.couldNotGetFile }
         guard let newDuration = await FileHelper.getDuration(of: fileURL) else { throw ReplaceSoundFileOnServerViewError.unableToCalculateNewDuration }
@@ -212,7 +212,7 @@ struct ReplaceSoundFileOnServerView: View {
         guard let sound else { throw ReplaceSoundFileOnServerViewError.soundObjectNotAvailable }
 
         let content = MedoContent(sound: sound, authorId: sound.authorId, duration: newDuration)
-        let _: Bool = try await APIClient().put(in: url, data: content)
+        let _: Bool = try await APIClient().put(in: url, data: content, password: Secrets.assetOperationPassword)
     }
 }
 

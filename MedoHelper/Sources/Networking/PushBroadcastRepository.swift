@@ -40,13 +40,14 @@ enum PushBroadcastError: LocalizedError {
     }
 }
 
-/// Talks to the push broadcast endpoints, all protected by the send notification password.
+/// Talks to the push broadcast endpoints, all protected by the send notification password,
+/// which goes in `Authorization: Bearer {password}`.
 ///
-/// - `GET  {serverPath}v4/push-audience/{password}`              → `PushAudience`
-/// - `POST {serverPath}v4/push-broadcasts/{password}`            → `PushBroadcastStatus`
-/// - `GET  {serverPath}v4/push-broadcasts/{password}`            → `[PushBroadcastStatus]`
-/// - `GET  {serverPath}v4/push-broadcast/{id}/{password}`        → `PushBroadcastStatus`
-/// - `POST {serverPath}v4/push-broadcast/{id}/cancel/{password}` → `PushBroadcastStatus`
+/// - `GET  {serverPath}v4/push-audience`              → `PushAudience`
+/// - `POST {serverPath}v4/push-broadcasts`            → `PushBroadcastStatus`
+/// - `GET  {serverPath}v4/push-broadcasts`            → `[PushBroadcastStatus]`
+/// - `GET  {serverPath}v4/push-broadcast/{id}`        → `PushBroadcastStatus`
+/// - `POST {serverPath}v4/push-broadcast/{id}/cancel` → `PushBroadcastStatus`
 final class PushBroadcastRepository: PushBroadcastRepositoryProtocol {
 
     func audience() async throws -> Int {
@@ -81,7 +82,7 @@ final class PushBroadcastRepository: PushBroadcastRepositoryProtocol {
             throw PushBroadcastError.missingPassword
         }
 
-        var request = URLRequest(url: URL(string: serverPath + path + "/\(password)")!)
+        var request = URLRequest(url: URL(string: serverPath + path)!, password: password)
         request.httpMethod = method
         if let body {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
