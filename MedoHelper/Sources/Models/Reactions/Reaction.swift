@@ -67,6 +67,26 @@ struct HelperReaction: Codable, Identifiable, Equatable {
     }
 }
 
+extension HelperReaction {
+
+    private enum CodingKeys: String, CodingKey {
+        case id, title, position, image, lastUpdate, attributionText, attributionURL, sounds
+    }
+
+    /// Attribution fields are optional in the payload because `reactions_data.json` predates them.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try container.decode(String.self, forKey: .id)
+        self.title = try container.decode(String.self, forKey: .title)
+        self.position = try container.decode(Int.self, forKey: .position)
+        self.image = try container.decode(String.self, forKey: .image)
+        self.lastUpdate = try container.decode(String.self, forKey: .lastUpdate)
+        self.attributionText = try container.decodeIfPresent(String.self, forKey: .attributionText) ?? ""
+        self.attributionURL = try container.decodeIfPresent(String.self, forKey: .attributionURL) ?? ""
+        self.sounds = try container.decodeIfPresent([ServerReactionSound].self, forKey: .sounds)
+    }
+}
+
 struct ServerReaction: Codable, Identifiable {
 
     let id: String

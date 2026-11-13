@@ -58,33 +58,41 @@ class ReactionsCRUDViewModelTests: XCTestCase {
     }
 
     @MainActor
-    func testSendData_whenReorderingReactions_shouldReturnCorrectOrderFromServer() async throws {
+    func testSendData_whenReorderingReactions_shouldSendReactionsInTheNewOrder() async throws {
         // Given that I've opened the Reactions tab
         await viewModel.onViewAppear()
+        XCTAssertTrue(repository.didCallAllReactions)
 
         // And there is already some data in it
         await viewModel.onImportAndSendPreExistingReactionsSelected()
-        XCTAssertTrue(repository.didCallAllReactions)
+        XCTAssertEqual(viewModel.reactions.first?.title, "deboche") // Position 1 in pre-defined data
+        XCTAssertTrue(viewModel.isSendDataButtonDisabled)
 
-        // When I reorder one of the Reactions
-        viewModel.selectedItem = "42D32EDA-9059-4CA8-A0F9-E07FFBBD41D3" // Position 1 in pre-defined data
-        viewModel.onMoveReactionDownSelected()
-        viewModel.onMoveReactionDownSelected()
-        viewModel.onMoveReactionDownSelected()
+        // When I drag the first Reaction three places down
+        viewModel.onMoveReaction(from: IndexSet(integer: 0), to: 4)
 
-        // Then I see that the `Send Data` button becomes enabled
+        // Then I see the new order with positions reassigned
+        XCTAssertEqual(viewModel.reactions.first?.title, "clássicos")
+        XCTAssertEqual(viewModel.reactions[3].title, "deboche")
+        XCTAssertEqual(viewModel.reactions.map(\.position), Array(1...viewModel.reactions.count))
+
+        // And the `Send Data` button becomes enabled
+        XCTAssertTrue(viewModel.didChangeReactionOrder)
         XCTAssertFalse(viewModel.isSendDataButtonDisabled)
 
         // When I tap the `Send Data` button
         await viewModel.onSendDataSelected()
 
-        // Then I see that the data is sent
-        // And the list is reloaded with the correct order
+        // Then the Reactions are sent in the new order
         XCTAssertTrue(repository.didCallRemoveAllReactions)
         XCTAssertTrue(repository.didCallSaveReactions)
-        XCTAssertFalse(viewModel.isLoading)
+        XCTAssertEqual(repository.savedReactions.first?.title, "clássicos")
+        XCTAssertEqual(repository.savedReactions[3].title, "deboche")
+        XCTAssertEqual(repository.savedReactions[3].position, 4)
+
+        // And the `Send Data` button is disabled again
+        XCTAssertFalse(viewModel.isSending)
+        XCTAssertFalse(viewModel.didChangeReactionOrder)
         XCTAssertTrue(viewModel.isSendDataButtonDisabled)
-        XCTAssertEqual(viewModel.reactions.first?.title, "clássicos")
-        XCTAssertEqual(viewModel.reactions[3].title, "deboche")
     }
 }

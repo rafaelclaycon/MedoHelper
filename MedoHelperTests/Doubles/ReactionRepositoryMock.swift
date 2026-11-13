@@ -15,6 +15,7 @@ final class ReactionRepositoryMock: ReactionRepositoryProtocol {
     var didCallAllReactions: Bool = false
     var didCallRemoveAllReactions: Bool = false
     var didCallSaveReactions: Bool = false
+    var savedReactions = [HelperReaction]()
 
     func allReactions() async throws -> [HelperReaction] {
         didCallAllReactions = true
@@ -27,6 +28,7 @@ final class ReactionRepositoryMock: ReactionRepositoryProtocol {
     
     func save(reactions: [HelperReaction], onItemDidSend: () -> Void) async throws {
         didCallSaveReactions = true
+        savedReactions = reactions
     }
 
     func add(reaction: HelperReaction) async throws {
