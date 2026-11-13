@@ -13,6 +13,7 @@
 		D9D100EB2F55440100706E60 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D9D100EA2F55440100706E60 /* WidgetKit.framework */; };
 		D9D100ED2F55440100706E60 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D9D100EC2F55440100706E60 /* SwiftUI.framework */; };
 		D9D101002F55450000706E60 /* MedoHelperWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D9D100E82F55440100706E60 /* MedoHelperWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		D9FA70012F70000000A1B201 /* FeatureAnalyticsPeriodTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9FA70022F70000000A1B201 /* FeatureAnalyticsPeriodTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -55,6 +56,7 @@
 		D9D100E82F55440100706E60 /* MedoHelperWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MedoHelperWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		D9D100EA2F55440100706E60 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		D9D100EC2F55440100706E60 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		D9FA70022F70000000A1B201 /* FeatureAnalyticsPeriodTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeatureAnalyticsPeriodTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -120,9 +122,18 @@
 		D91298922CC98629003CC5E5 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				D9FA70032F70000000A1B201 /* FeatureAnalytics */,
 				D91298932CC98636003CC5E5 /* ServerData */,
 			);
 			path = Views;
+			sourceTree = "<group>";
+		};
+		D9FA70032F70000000A1B201 /* FeatureAnalytics */ = {
+			isa = PBXGroup;
+			children = (
+				D9FA70022F70000000A1B201 /* FeatureAnalyticsPeriodTests.swift */,
+			);
+			path = FeatureAnalytics;
 			sourceTree = "<group>";
 		};
 		D91298932CC98636003CC5E5 /* ServerData */ = {
@@ -337,6 +348,7 @@
 			files = (
 				D91298AC2CCB49EC003CC5E5 /* ReactionRepositoryMock.swift in Sources */,
 				D94A4234283DC94D00A504BD /* ReactionsCRUDViewModelTests.swift in Sources */,
+				D9FA70012F70000000A1B201 /* FeatureAnalyticsPeriodTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
