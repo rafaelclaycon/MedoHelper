@@ -7,9 +7,9 @@
 
 import SwiftUI
 
-/// Statistics for specific app features, one section per feature: the Retrospectiva 2026
-/// across the top, then the election Live Activity ("Apuração ao Vivo"), the games,
-/// episodes, Share Clip and chapters.
+/// Statistics for specific app features, one section per feature: the games, episodes,
+/// Share Clip and chapters in columns, then the seasonal ones across the bottom: the
+/// Retrospectiva 2026 and the election Live Activity ("Apuração ao Vivo").
 struct FeatureAnalyticsView: View {
 
     @State private var viewModel = ViewModel()
@@ -18,6 +18,36 @@ struct FeatureAnalyticsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
+                HStack(alignment: .top, spacing: Feature.columnSpacing) {
+                    ForEach(Feature.columns(count: Feature.columnCount(for: containerWidth)), id: \.first) { column in
+                        VStack(alignment: .leading, spacing: 20) {
+                            ForEach(column) { feature in
+                                if feature != column.first {
+                                    Divider()
+                                }
+                                section(for: feature)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                    }
+                }
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.width
+                } action: { width in
+                    containerWidth = width
+                }
+
+                // Seasonal: the Retrospectiva runs from the end of the year, and the
+                // election only had the two rounds of October 2026.
+                Divider()
+
+                Retro2026Section(state: viewModel.retro2026) {
+                    Task { await viewModel.onRetryRetro() }
+                }
+
+                Divider()
+
+                // The period only drives the election numbers, so it sits with them.
                 HStack {
                     Picker("Período", selection: $viewModel.period) {
                         ForEach(Period.allCases) { period in
@@ -36,29 +66,8 @@ struct FeatureAnalyticsView: View {
                     }
                 }
 
-                Retro2026Section(state: viewModel.retro2026) {
-                    Task { await viewModel.onRetryRetro() }
-                }
-
-                Divider()
-
-                HStack(alignment: .top, spacing: Feature.columnSpacing) {
-                    ForEach(Feature.columns(count: Feature.columnCount(for: containerWidth)), id: \.first) { column in
-                        VStack(alignment: .leading, spacing: 20) {
-                            ForEach(column) { feature in
-                                if feature != column.first {
-                                    Divider()
-                                }
-                                section(for: feature)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .topLeading)
-                    }
-                }
-                .onGeometryChange(for: CGFloat.self) { proxy in
-                    proxy.size.width
-                } action: { width in
-                    containerWidth = width
+                ElectionLiveSection(state: viewModel.electionLive, series: viewModel.electionSeries) {
+                    Task { await viewModel.onRetry() }
                 }
             }
             .padding()
@@ -94,10 +103,6 @@ struct FeatureAnalyticsView: View {
     @ViewBuilder
     private func section(for feature: Feature) -> some View {
         switch feature {
-        case .election:
-            ElectionLiveSection(state: viewModel.electionLive, series: viewModel.electionSeries) {
-                Task { await viewModel.onRetry() }
-            }
         case .games:
             GamesSection(state: viewModel.games, window: $viewModel.gamesWindow) {
                 Task { await viewModel.onRetryGames() }

@@ -68,9 +68,9 @@ extension FeatureAnalyticsView {
         }
     }
 
-    /// One section of the tab.
+    /// One section of the column layout. The seasonal sections, the Retrospectiva and the
+    /// election, sit across the bottom instead.
     enum Feature: CaseIterable, Identifiable {
-        case election
         case games
         case episodes
         case shareClip
@@ -99,9 +99,9 @@ extension FeatureAnalyticsView {
         static func columns(count: Int) -> [[Feature]] {
             switch count {
             case 3...:
-                return [[.election, .shareClip], [.games], [.episodes, .chapters]]
+                return [[.games], [.episodes], [.shareClip, .chapters]]
             case 2:
-                return [[.election, .games], [.episodes, .shareClip, .chapters]]
+                return [[.games, .shareClip], [.episodes, .chapters]]
             default:
                 return [allCases]
             }
