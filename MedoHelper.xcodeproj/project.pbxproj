@@ -128,14 +128,6 @@
 			path = Views;
 			sourceTree = "<group>";
 		};
-		D9FA70032F70000000A1B201 /* FeatureAnalytics */ = {
-			isa = PBXGroup;
-			children = (
-				D9FA70022F70000000A1B201 /* FeatureAnalyticsPeriodTests.swift */,
-			);
-			path = FeatureAnalytics;
-			sourceTree = "<group>";
-		};
 		D91298932CC98636003CC5E5 /* ServerData */ = {
 			isa = PBXGroup;
 			children = (
@@ -198,6 +190,14 @@
 				D9D100EC2F55440100706E60 /* SwiftUI.framework */,
 			);
 			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		D9FA70032F70000000A1B201 /* FeatureAnalytics */ = {
+			isa = PBXGroup;
+			children = (
+				D9FA70022F70000000A1B201 /* FeatureAnalyticsPeriodTests.swift */,
+			);
+			path = FeatureAnalytics;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */

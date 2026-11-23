@@ -76,8 +76,15 @@ struct MainView: View {
 
     @State private var tabSelection: AppTab = .analytics
     @State private var phoneSection: AppSection = .analytics
+    @State private var authorStore = AuthorStore()
 
     var body: some View {
+        tabs
+            .environment(authorStore)
+    }
+
+    @ViewBuilder
+    private var tabs: some View {
         #if os(iOS)
         if UIDevice.current.userInterfaceIdiom == .phone {
             phoneTabs

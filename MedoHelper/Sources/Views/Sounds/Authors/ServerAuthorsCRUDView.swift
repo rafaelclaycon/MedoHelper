@@ -14,7 +14,7 @@ struct ServerAuthorsCRUDView: View {
     @State private var showAddAlreadyOnAppSheet = false
     @State private var fixedData: [Author]? = nil
     
-    @State private var authors: [Author] = []
+    @Environment(AuthorStore.self) private var authorStore
     @State private var selectedItem: Author.ID?
     @State private var showEditSheet = false
     @State private var showDeleteAlert = false
@@ -24,6 +24,8 @@ struct ServerAuthorsCRUDView: View {
     @State private var showAlert = false
     @State private var alertType: AlertType = .singleOptionInformative
     @State private var alertErrorMessage: String = ""
+
+    private var authors: [Author] { authorStore.authors }
 
     private var selectedAuthorName: String {
         guard let selectedItem = selectedItem else { return "" }
@@ -120,24 +122,10 @@ struct ServerAuthorsCRUDView: View {
         .navigationTitle("Autores no Servidor")
         .padding()
         .onAppear {
-            fetchAuthors()
+            authorStore.refresh()
         }
-        .onChange(of: showAddAlreadyOnAppSheet) { if !$0 { fetchAuthors() } }
-        .onChange(of: showEditSheet) { if !$0 { fetchAuthors() } }
-    }
-
-    private func fetchAuthors() {
-        Task {
-            let url = URL(string: serverPath + "v3/all-authors")!
-            
-            do {
-                var fetchedAuthors: [Author] = try await APIClient().getArray(from: url)
-                fetchedAuthors.sort(by: { $0.name.preparedForComparison() < $1.name.preparedForComparison() })
-                self.authors = fetchedAuthors
-            } catch {
-                print(error)
-            }
-        }
+        .onChange(of: showAddAlreadyOnAppSheet) { if !$0 { authorStore.refresh() } }
+        .onChange(of: showEditSheet) { if !$0 { authorStore.refresh() } }
     }
     
     private func getAuthor(withID id: String, from authors: [Author]) -> Author? {
@@ -163,9 +151,9 @@ struct ServerAuthorsCRUDView: View {
 
                 print(response as Any)
                 
-                sleep(1)
-                
-                fetchAuthors()
+                try await Task.sleep(for: .seconds(1))
+
+                authorStore.refresh()
             } catch {
                 print(error)
             }
@@ -184,5 +172,6 @@ struct ServerAuthorsCRUDView: View {
 struct ServerAuthorsCRUDView_Previews: PreviewProvider {
     static var previews: some View {
         ServerAuthorsCRUDView()
+            .environment(AuthorStore())
     }
 }

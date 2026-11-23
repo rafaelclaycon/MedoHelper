@@ -26,6 +26,8 @@ struct ServerContentCRUDView: View {
 
     @StateObject var replaceSoundEnv = ReplaceSoundHelper()
 
+    @Environment(AuthorStore.self) private var authorStore
+
     private let contentRepository: ContentRepositoryProtocol = ContentRepository()
 
     // Alert
@@ -179,6 +181,7 @@ struct ServerContentCRUDView: View {
             .padding()
             .onAppear {
                 fetchItems()
+                authorStore.refresh()
             }
             .onChange(of: showAddAlreadyOnAppSheet) { if !$0 { fetchItems() } }
             .onChange(of: showEditSheet) { if !$0 { fetchItems() } }
@@ -279,4 +282,5 @@ struct ServerContentCRUDView: View {
 
 #Preview {
     ServerContentCRUDView()
+        .environment(AuthorStore())
 }

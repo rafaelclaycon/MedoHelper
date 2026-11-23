@@ -14,7 +14,6 @@ struct AddOrEditContentView: View {
     private let isEditing: Bool
     private let originalFileId: String
     private let originalDuration: Double
-    private let sourceSound: Sound?
     private let sourceSong: Song?
 
     @State private var id: String
@@ -23,7 +22,6 @@ struct AddOrEditContentView: View {
     @State private var description: String
     @State private var isOffensive: Bool
 
-    @State private var authors: [Author] = []
     @State private var selectedAuthor: Author.ID?
 
     @State private var genres: [MusicGenre] = []
@@ -48,6 +46,7 @@ struct AddOrEditContentView: View {
     // MARK: - Environment
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(AuthorStore.self) private var authorStore
 
     private let contentRepository: ContentRepositoryProtocol
 
@@ -116,9 +115,12 @@ struct AddOrEditContentView: View {
         self._description = State(initialValue: item?.description ?? "")
         self._isOffensive = State(initialValue: item?.isOffensive ?? false)
 
+        if let authorId = item?.sound?.authorId, !authorId.isEmpty {
+            self._selectedAuthor = State(initialValue: authorId)
+        }
+
         self.originalFileId = item?.sound?.filename ?? item?.song?.filename ?? ""
         self.originalDuration = item?.duration ?? 0
-        self.sourceSound = item?.sound
         self.sourceSong = item?.song
     }
 
@@ -156,7 +158,7 @@ struct AddOrEditContentView: View {
             if contentType == .sound {
                 Picker("Autor: ", selection: $selectedAuthor) {
                     Text("<Nenhum Autor selecionado>").tag(nil as Author.ID?)
-                    ForEach(authors) { author in
+                    ForEach(authorStore.authors) { author in
                         Text(author.name).tag(Optional(author.id))
                     }
                 }
@@ -226,7 +228,6 @@ struct AddOrEditContentView: View {
         }
         .padding(.all, 26)
         .onAppear {
-            loadAuthors()
             loadGenres()
         }
         .disabled(showSendProgress)
@@ -406,22 +407,6 @@ struct AddOrEditContentView: View {
         }
     }
 
-    private func loadAuthors() {
-        Task {
-            let url = URL(string: serverPath + "v3/all-authors")!
-            do {
-                authors = try await APIClient().get(from: url)
-                authors.sort(by: { $0.name.preparedForComparison() < $1.name.preparedForComparison() })
-
-                if let sound = sourceSound, !sound.authorId.isEmpty {
-                    selectedAuthor = sound.authorId
-                }
-            } catch {
-                print(error.localizedDescription)
-            }
-        }
-    }
-
     private func loadGenres() {
         Task {
             let url = URL(string: serverPath + "v3/all-music-genres")!
@@ -480,4 +465,5 @@ struct AddOrEditContentView: View {
 
 #Preview {
     AddOrEditContentView(contentRepository: ContentRepository())
+        .environment(AuthorStore())
 }
