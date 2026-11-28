@@ -30,6 +30,9 @@ struct AddOrEditContentView: View {
     @State private var showFilePicker = false
     @State private var selectedFile: URL? = nil
     @State private var contentUpdateEventId: String = ""
+    /// Set once the server has the content, so a failed upload can be sent again without
+    /// creating it twice.
+    @State private var createdContentId: String = ""
 
     // Alert
     @State private var showingAlert = false
@@ -40,7 +43,7 @@ struct AddOrEditContentView: View {
     // Progress View
     @State private var showSendProgress = false
     @State private var progressAmount = 0.0
-    @State private var totalAmount = 2.0
+    @State private var totalAmount = 3.0
     @State private var modalMessage = ""
 
     // MARK: - Environment
@@ -74,10 +77,12 @@ struct AddOrEditContentView: View {
         return text
     }
 
-    private var finderWarningAdjective: String {
-        let adjective = isEditing ? "edição" : "criação"
-        let contentNoun = contentType == .sound ? "do som" : "da música"
-        return "\(adjective) \(contentNoun)"
+    private var isAwaitingFile: Bool {
+        !createdContentId.isEmpty
+    }
+
+    private var contentNoun: String {
+        contentType == .sound ? "O som" : "A música"
     }
 
     private var titleText: String {
@@ -94,10 +99,6 @@ struct AddOrEditContentView: View {
 
     private var updateFailureTitle: String {
         contentType == .sound ? "Falha ao Atualizar o Som" : "Falha ao Atualizar a Música"
-    }
-
-    private var uploadFolderName: String {
-        contentType == .sound ? "sounds" : "songs"
     }
 
     // MARK: - Initializer
@@ -143,33 +144,37 @@ struct AddOrEditContentView: View {
                 Spacer()
             }
 
-            if !isEditing {
-                Picker("Tipo: ", selection: $contentType) {
-                    Text("Som").tag(ContentType.sound)
-                    Text("Música").tag(ContentType.song)
+            // Once the content exists on the server, only the file can still go.
+            Group {
+                if !isEditing {
+                    Picker("Tipo: ", selection: $contentType) {
+                        Text("Som").tag(ContentType.sound)
+                        Text("Música").tag(ContentType.song)
+                    }
+                    .pickerStyle(.segmented)
                 }
-                .pickerStyle(.segmented)
-            }
 
-            TextField(contentType == .sound ? "Título do Som" : "Título da Música", text: $title)
+                TextField(contentType == .sound ? "Título do Som" : "Título da Música", text: $title)
 
-            TextField(contentType == .sound ? "Descrição do Som" : "Descrição da Música", text: $description)
+                TextField(contentType == .sound ? "Descrição do Som" : "Descrição da Música", text: $description)
 
-            if contentType == .sound {
-                Picker("Autor: ", selection: $selectedAuthor) {
-                    Text("<Nenhum Autor selecionado>").tag(nil as Author.ID?)
-                    ForEach(authorStore.authors) { author in
-                        Text(author.name).tag(Optional(author.id))
+                if contentType == .sound {
+                    Picker("Autor: ", selection: $selectedAuthor) {
+                        Text("<Nenhum Autor selecionado>").tag(nil as Author.ID?)
+                        ForEach(authorStore.authors) { author in
+                            Text(author.name).tag(Optional(author.id))
+                        }
+                    }
+                } else {
+                    Picker("Gênero: ", selection: $selectedGenre) {
+                        Text("<Nenhum Gênero Musical selecionado>").tag(nil as MusicGenre.ID?)
+                        ForEach(genres) { genre in
+                            Text(genre.name).tag(Optional(genre.id))
+                        }
                     }
                 }
-            } else {
-                Picker("Gênero: ", selection: $selectedGenre) {
-                    Text("<Nenhum Gênero Musical selecionado>").tag(nil as MusicGenre.ID?)
-                    ForEach(genres) { genre in
-                        Text(genre.name).tag(Optional(genre.id))
-                    }
-                }
             }
+            .disabled(isAwaitingFile)
 
             if !isEditing {
                 HStack(spacing: 30) {
@@ -187,15 +192,17 @@ struct AddOrEditContentView: View {
 
                     Text(filename)
                 }
+                .disabled(isAwaitingFile)
             }
 
-            if filename != "" {
-                Text("Uma janela do Finder será aberta após a \(finderWarningAdjective) para que você tenha acesso ao arquivo renomeado para o servidor.")
+            if isAwaitingFile {
+                Text("\(contentNoun) já está no servidor, mas o app só vai mostrar depois que o arquivo chegar lá.")
                     .foregroundColor(.orange)
                     .fixedSize()
             }
 
             Toggle("É ofensivo", isOn: $isOffensive)
+                .disabled(isAwaitingFile)
 
             Spacer()
 
@@ -214,12 +221,14 @@ struct AddOrEditContentView: View {
                     Task {
                         if isEditing {
                             await updateContent()
+                        } else if isAwaitingFile {
+                            await uploadFileAndPublish()
                         } else {
                             await createContent()
                         }
                     }
                 } label: {
-                    Text(isEditing ? "Atualizar" : "Criar")
+                    Text(isEditing ? "Atualizar" : (isAwaitingFile ? "Enviar Arquivo de Novo" : "Criar"))
                         .padding(.horizontal)
                 }
                 .keyboardShortcut(.defaultAction)
@@ -239,21 +248,17 @@ struct AddOrEditContentView: View {
             )
         }
         .alert(isPresented: $showingAlert) {
-            switch alertType {
-            case .twoOptionsOneContinue:
-                return Alert(title: Text(alertTitle), message: Text(alertMessage), primaryButton: .default(Text("Continuar"), action: {
-                    setVisibility(ofUpdate: contentUpdateEventId, to: true)
-                }), secondaryButton: .cancel(Text("Cancelar")))
-            default:
-                return Alert(title: Text(alertTitle), message: Text(alertMessage), dismissButton: .default(Text("OK")))
-            }
+            Alert(title: Text(alertTitle), message: Text(alertMessage), dismissButton: .default(Text("OK")))
         }
     }
 
     // MARK: - Functions
 
+    /// Creates the content, hidden from the app, then sends its file and only then makes
+    /// it visible, so the app never sees a sound or song whose file isn't there.
     private func createContent() async {
-        totalAmount = 2
+        totalAmount = 3
+        progressAmount = 0
         showSendProgress = true
         modalMessage = "Enviando Dados..."
 
@@ -274,8 +279,17 @@ struct AddOrEditContentView: View {
                 return showingAlert = true
             }
         }
-        guard let fileURL = selectedFile else { return }
-        guard let duration = await FileHelper.getDuration(of: fileURL) else { return }
+        guard let fileURL = selectedFile else {
+            showSendProgress = false
+            return
+        }
+        guard let duration = await FileHelper.getDuration(of: fileURL) else {
+            alertType = .singleOptionInformative
+            alertTitle = creationFailureTitle
+            alertMessage = "Não foi possível ler a duração do arquivo."
+            showSendProgress = false
+            return showingAlert = true
+        }
 
         let content = MedoContent(
             id: UUID(uuidString: id) ?? UUID(),
@@ -296,6 +310,7 @@ struct AddOrEditContentView: View {
                 alertType = .singleOptionInformative
                 alertTitle = creationFailureTitle
                 alertMessage = "O servidor não retornou a resposta esperada."
+                showSendProgress = false
                 return showingAlert = true
             }
 
@@ -303,45 +318,20 @@ struct AddOrEditContentView: View {
                 alertType = .singleOptionInformative
                 alertTitle = creationFailureTitle
                 alertMessage = "O eventId retornado pelo servidor está vazio. Sem um eventId válido não é possível definir o UpdateEvent como visível mais para frente."
+                showSendProgress = false
                 return showingAlert = true
             }
 
             guard !response.contentId.isEmpty else {
                 alertType = .singleOptionInformative
                 alertTitle = creationFailureTitle
-                alertMessage = "O contentId retornado pelo servidor está vazio. Sem um contentId válido não é possível renomear o arquivo."
+                alertMessage = "O contentId retornado pelo servidor está vazio. Sem um contentId válido não é possível enviar o arquivo."
+                showSendProgress = false
                 return showingAlert = true
             }
 
             contentUpdateEventId = response.eventId
-
-            progressAmount = 1
-            modalMessage = "Renomeando Arquivo..."
-
-            let documentsFolder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
-            do {
-                try FileHelper.renameFile(from: fileURL, with: "\(response.contentId).mp3", saveTo: documentsFolder)
-            } catch {
-                print(error)
-                alertType = .singleOptionInformative
-                alertTitle = "Falha Ao Renomear Arquivo"
-                alertMessage = error.localizedDescription
-                showSendProgress = false
-                return showingAlert = true
-            }
-
-            FileHelper.openFolderInFinder(documentsFolder)
-
-            progressAmount = 2
-
-            DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(600)) {
-                showSendProgress = false
-            }
-
-            alertType = .twoOptionsOneContinue
-            alertTitle = "Aguardando Subida do Arquivo para o Servidor"
-            alertMessage = "Coloque o arquivo recém gerado em /Public/\(uploadFolderName)/ e clique em Continuar."
-            showingAlert = true
+            createdContentId = response.contentId
         } catch {
             print(error)
             alertType = .singleOptionInformative
@@ -350,6 +340,32 @@ struct AddOrEditContentView: View {
             showSendProgress = false
             return showingAlert = true
         }
+
+        await uploadFileAndPublish()
+    }
+
+    /// The second half of creating: also what "Enviar Arquivo de Novo" runs after a failed upload.
+    private func uploadFileAndPublish() async {
+        guard let fileURL = selectedFile, !createdContentId.isEmpty else { return }
+
+        totalAmount = 3
+        progressAmount = 1
+        modalMessage = "Enviando Arquivo..."
+        showSendProgress = true
+
+        do {
+            try await contentRepository.uploadFile(at: fileURL, contentType: contentType, contentId: createdContentId)
+        } catch {
+            print(error)
+            alertType = .singleOptionInformative
+            alertTitle = "Falha ao Enviar o Arquivo"
+            alertMessage = "\(error.localizedDescription)\n\n\(contentNoun) já foi criado(a), mas segue invisível para o app. Clique em Enviar Arquivo de Novo para tentar outra vez."
+            showSendProgress = false
+            return showingAlert = true
+        }
+
+        progressAmount = 2
+        await setVisibility(ofUpdate: contentUpdateEventId, to: true)
     }
 
     private func updateContent() async {
@@ -423,40 +439,35 @@ struct AddOrEditContentView: View {
         }
     }
 
-    private func setVisibility(ofUpdate updateId: String, to newValue: Bool) {
-        Task {
-            totalAmount = 1
-            showSendProgress = true
-            modalMessage = "Definindo Visibilidade..."
+    private func setVisibility(ofUpdate updateId: String, to newValue: Bool) async {
+        modalMessage = "Publicando..."
+        showSendProgress = true
 
-            let url = URL(string: serverPath + "v3/change-update-visibility/\(updateId)/\(newValue == true ? "1" : "0")")!
+        let url = URL(string: serverPath + "v3/change-update-visibility/\(updateId)/\(newValue == true ? "1" : "0")")!
 
-            do {
-                let response = try await APIClient().put(in: url, data: Optional<String>.none, password: Secrets.assetOperationPassword)
+        do {
+            let response = try await APIClient().put(in: url, data: Optional<String>.none, password: Secrets.assetOperationPassword)
 
-                print(response as Any)
-
-                guard response else {
-                    alertType = .singleOptionInformative
-                    alertTitle = "Falha ao Tentar Tornar a Atualização Visível"
-                    alertMessage = "Houve uma falha."
-                    showSendProgress = false
-                    return showingAlert = true
-                }
-
-                progressAmount = 1
-
-                DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(600)) {
-                    showSendProgress = false
-                    dismiss()
-                }
-            } catch {
+            guard response else {
                 alertType = .singleOptionInformative
                 alertTitle = "Falha ao Tentar Tornar a Atualização Visível"
-                alertMessage = error.localizedDescription
+                alertMessage = "Houve uma falha."
                 showSendProgress = false
                 return showingAlert = true
             }
+
+            progressAmount = totalAmount
+
+            DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(600)) {
+                showSendProgress = false
+                dismiss()
+            }
+        } catch {
+            alertType = .singleOptionInformative
+            alertTitle = "Falha ao Tentar Tornar a Atualização Visível"
+            alertMessage = error.localizedDescription
+            showSendProgress = false
+            return showingAlert = true
         }
     }
 }

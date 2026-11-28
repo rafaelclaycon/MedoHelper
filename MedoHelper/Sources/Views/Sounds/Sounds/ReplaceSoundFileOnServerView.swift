@@ -57,6 +57,11 @@ struct ReplaceSoundFileOnServerView: View {
 
     @Environment(\.dismiss) var dismiss
 
+    private let contentRepository: ContentRepositoryProtocol = ContentRepository()
+
+    /// Sending the file, then the two UpdateEvents that tell the app to download it again.
+    private static let stepCount = 3.0
+
     // MARK: - View Body
 
     var body: some View {
@@ -69,7 +74,7 @@ struct ReplaceSoundFileOnServerView: View {
                 Spacer()
             }
             
-            Text("1. Selecione o arquivo modificado.\n2. Clique em **Gerar novo arquivo** para renomeá-lo com o UUID do conteúdo.\n3. Suba o novo arquivo para o servidor via FileZilla.\n4. Clique em **Submeter mudança de duração** para criar um novo UpdateEvent no servidor.")
+            Text("1. Selecione o arquivo modificado.\n2. Clique em **Enviar novo arquivo**. Ele substitui o arquivo atual no servidor e avisa o app para baixá-lo de novo, com a nova duração.")
             
             Button("Selecionar arquivo...") {
                 showFilePicker = true
@@ -99,9 +104,9 @@ struct ReplaceSoundFileOnServerView: View {
                 .keyboardShortcut(.cancelAction)
                 
                 Button {
-                    generateNewFile()
+                    replaceFile()
                 } label: {
-                    Text("Gerar novo arquivo")
+                    Text("Enviar novo arquivo")
                         .padding(.horizontal)
                 }
                 .keyboardShortcut(.defaultAction)
@@ -113,16 +118,11 @@ struct ReplaceSoundFileOnServerView: View {
             SendingProgressView(
                 message: modalMessage,
                 currentAmount: progressAmount,
-                totalAmount: 1
+                totalAmount: Self.stepCount
             )
         }
         .alert(isPresented: $showingAlert) {
             switch alertType {
-            case .twoOptionsOneContinue:
-                return Alert(title: Text("Aguardando para Criar os Eventos de Atualização"), message: Text("Mova o arquivo \"\(soundId).mp3\" para o servidor antes de criar o UpdateEvent de arquivo alterado."), primaryButton: .default(Text("Continuar"), action: {
-                    createUpdateEvents()
-                }), secondaryButton: .cancel(Text("Cancelar")))
-                
             case .singleOptionInformative:
                 return Alert(title: Text(alertTitle), message: Text(alertMessage), dismissButton: .default(Text("OK"), action: {
                     dismiss()
@@ -136,68 +136,57 @@ struct ReplaceSoundFileOnServerView: View {
 
     // MARK: - Functions
 
-    private func generateNewFile() {
+    private func replaceFile() {
         Task {
             guard let fileURL = selectedFile else { return }
-            
+
+            progressAmount = 0
+            modalMessage = "Enviando Arquivo..."
             showSendProgress = true
-            modalMessage = "Renomeando Arquivo..."
-            
-            let documentsFolder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
+
             do {
-                try FileHelper.renameFile(from: fileURL, with: "\(soundId).mp3", saveTo: documentsFolder)
+                try await contentRepository.uploadFile(at: fileURL, contentType: .sound, contentId: soundId)
             } catch {
                 print(error)
-                alertTitle = "Falha Ao Renomear Arquivo"
-                alertMessage = error.localizedDescription
-                alertType = .singleOptionError
-                showSendProgress = false
-                return showingAlert = true
+                return showError(title: "Falha ao Enviar o Arquivo", error: error)
             }
-            
-            FileHelper.openFolderInFinder(documentsFolder)
-            
+
             progressAmount = 1
-            
-            DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(600)) {
-                showSendProgress = false
-                alertType = .twoOptionsOneContinue
-                showingAlert = true
-            }
-        }
-    }
-    
-    private func createUpdateEvents() {
-        Task {
+            modalMessage = "Criando Eventos de Atualização..."
+
             do {
                 try await createFileUpdatedUpdateEvent()
             } catch {
                 print(error)
-                alertTitle = "Falha Ao Criar Evento de Atualização de Atualização de Arquivo"
-                alertMessage = error.localizedDescription
-                alertType = .singleOptionError
-                showSendProgress = false
-                return showingAlert = true
+                return showError(title: "Falha ao Criar Evento de Atualização de Arquivo", error: error)
             }
-            
+
+            progressAmount = 2
+
             do {
                 try await createDurationChangedUpdateEvent()
             } catch {
                 print(error)
-                alertTitle = "Falha Ao Criar Evento de Atualização de Duração"
-                alertMessage = error.localizedDescription
-                alertType = .singleOptionError
-                showSendProgress = false
-                return showingAlert = true
+                return showError(title: "Falha ao Criar Evento de Atualização de Duração", error: error)
             }
-            
+
+            progressAmount = Self.stepCount
+            showSendProgress = false
             alertTitle = "Arquivo Atualizado com Sucesso"
             alertMessage = ""
             alertType = .singleOptionInformative
-            return showingAlert = true
+            showingAlert = true
         }
     }
-    
+
+    private func showError(title: String, error: Error) {
+        alertTitle = title
+        alertMessage = error.localizedDescription
+        alertType = .singleOptionError
+        showSendProgress = false
+        showingAlert = true
+    }
+
     private func createFileUpdatedUpdateEvent() async throws {
         let url = URL(string: serverPath + "v3/update-content-file/sound/\(soundId)")!
         _ = try await APIClient().post(data: nil as String?, to: url, password: Secrets.assetOperationPassword)
