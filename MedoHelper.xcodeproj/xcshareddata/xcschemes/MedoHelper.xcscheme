@@ -71,6 +71,10 @@
             argument = "-USE_LOCAL_SERVER"
             isEnabled = "NO">
          </CommandLineArgument>
+         <CommandLineArgument
+            argument = "-USE_DEV_SERVER"
+            isEnabled = "NO">
+         </CommandLineArgument>
       </CommandLineArguments>
    </LaunchAction>
    <ProfileAction
