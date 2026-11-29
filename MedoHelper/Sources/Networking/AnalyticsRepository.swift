@@ -19,7 +19,6 @@ protocol AnalyticsRepositoryProtocol {
     func fetchAllIOSVersions() async throws -> [String]
     func fetchIOSVersionDeviceBreakdown(majorVersion: String) async throws -> IOSVersionDeviceBreakdownResponse
     func fetchNavigationAnalytics() async throws -> NavigationAnalyticsResponse
-    func fetchRetro2025Dashboard(startDate: String, endDate: String) async throws -> Retro2025DashboardResponse
     
     // Release Rollout
     func fetchHourlyVersionData(date: String) async throws -> HourlyVersionResponse
@@ -126,25 +125,6 @@ final class AnalyticsRepository: AnalyticsRepositoryProtocol {
             return result
         } catch {
             print("❌ [Top Sounds] Failed: \(error)")
-            throw error
-        }
-    }
-    
-    func fetchRetro2025Dashboard(startDate: String, endDate: String) async throws -> Retro2025DashboardResponse {
-        let urlString = serverPath + "v4/retro2025-dashboard-range/\(startDate)/\(endDate)"
-        print("🔍 [Retro2025] Fetching dashboard from: \(urlString)")
-        
-        guard let url = URL(string: urlString) else {
-            print("❌ [Retro2025] Invalid URL: \(urlString)")
-            throw AnalyticsError.invalidURL
-        }
-        
-        do {
-            let response: Retro2025DashboardResponse = try await apiClient.get(from: url)
-            print("✅ [Retro2025] Success: Total Shares: \(response.overallStats.totalShares), Unique Users: \(response.overallStats.uniqueUsers)")
-            return response
-        } catch {
-            print("❌ [Retro2025] Failed: \(error)")
             throw error
         }
     }
