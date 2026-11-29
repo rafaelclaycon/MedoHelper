@@ -96,7 +96,8 @@ final class PushBroadcastRepository: PushBroadcastRepositoryProtocol {
         switch httpResponse.statusCode {
         case 200...299:
             break
-        case 401:
+        // 401 until the API answered every wrong password with 403 (Nov 2026).
+        case 401, 403:
             throw PushBroadcastError.wrongPassword
         case 409:
             throw PushBroadcastError.alreadySending
