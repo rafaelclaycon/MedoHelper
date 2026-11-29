@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import UserNotifications
 
 // MARK: - Server Configuration
 
@@ -32,6 +33,11 @@ struct MedoHelperApp: App {
     var body: some Scene {
         WindowGroup {
             MainView()
+                .task {
+                    // For the Hoje widget's daily users notification: a widget can't ask
+                    // for permission itself. The system only shows the prompt once.
+                    _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+                }
         }
     }
 }

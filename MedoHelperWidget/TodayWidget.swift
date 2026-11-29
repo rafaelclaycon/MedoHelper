@@ -27,27 +27,27 @@ struct TodayEntry: TimelineEntry {
     }
 }
 
-struct TodayProvider: TimelineProvider {
+struct TodayProvider: AppIntentTimelineProvider {
 
     func placeholder(in context: Context) -> TodayEntry {
         .placeholder
     }
 
-    func getSnapshot(in context: Context, completion: @escaping (TodayEntry) -> Void) {
+    func snapshot(for configuration: TodayWidgetIntent, in context: Context) async -> TodayEntry {
         if context.isPreview {
-            completion(.placeholder)
-            return
+            return .placeholder
         }
-        Task {
-            completion(TodayEntry(date: .now, summary: await WidgetDataFetcher.fetchSummary()))
-        }
+        return TodayEntry(date: .now, summary: await WidgetDataFetcher.fetchSummary())
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<TodayEntry>) -> Void) {
-        Task {
-            let entry = TodayEntry(date: .now, summary: await WidgetDataFetcher.fetchSummary())
-            completion(Timeline(entries: [entry], policy: .after(.now.addingTimeInterval(15 * 60))))
+    /// Also where the daily users notification goes out, since this is what runs on each refresh.
+    func timeline(for configuration: TodayWidgetIntent, in context: Context) async -> Timeline<TodayEntry> {
+        let summary = await WidgetDataFetcher.fetchSummary()
+        if let summary, let threshold = configuration.usersThreshold {
+            await DailyUsersNotifier.notifyIfNeeded(summary: summary, threshold: threshold)
         }
+        let entry = TodayEntry(date: .now, summary: summary)
+        return Timeline(entries: [entry], policy: .after(.now.addingTimeInterval(15 * 60)))
     }
 }
 
@@ -56,7 +56,7 @@ struct TodayWidget: Widget {
     let kind = "TodayWidget"
 
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: TodayProvider()) { entry in
+        AppIntentConfiguration(kind: kind, intent: TodayWidgetIntent.self, provider: TodayProvider()) { entry in
             TodayWidgetView(entry: entry)
                 .environment(\.colorScheme, .dark)
                 .containerBackground(for: .widget) {
@@ -64,7 +64,7 @@ struct TodayWidget: Widget {
                 }
         }
         .configurationDisplayName("Hoje")
-        .description("Usuários, jogos, capítulos e a versão mais usada hoje. As porcentagens comparam com ontem até este horário.")
+        .description("Usuários, jogos, capítulos e a versão mais usada hoje. As porcentagens comparam com ontem até este horário. Em Editar Widget, defina um número de usuários para ser avisado quando hoje passar dele.")
         .supportedFamilies([.systemMedium])
         .contentMarginsDisabled()
     }
